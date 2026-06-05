@@ -1,44 +1,26 @@
-# Overlay Best Practices
+# 浮层（Overlay）最佳实践
 
-Use `@langgenius/dify-ui/*` primitives for overlays in new and modified web
-code. Do not import raw Base UI overlays or legacy web overlays from
-`@/app/components/base/modal`, `@/app/components/base/dialog`, or
-`@/app/components/base/drawer`.
+在新增或修改的 web 代码中，使用 `@langgenius/dify-ui/*` 浮层原语。不要从 `@/app/components/base/modal`、`dialog`、`drawer` 等遗留路径引入。
 
-## Primitive choice
+## 原语选择
 
-- Use `@langgenius/dify-ui/dialog` for modal surfaces that need focus
-  management, scroll locking, escape handling, and outside-press dismissal.
-- Use `@langgenius/dify-ui/alert-dialog` only for destructive or must-confirm
-  decisions.
-- Use `@langgenius/dify-ui/drawer` for side panels, setup panels, and nested
-  editor panels that must behave like a drawer. Do not add separate web drawer
-  wrappers.
-- Use `@langgenius/dify-ui/popover` or the web `Infotip` wrapper for
-  explanatory content, long help text, rich layout, or interactive content.
-- Use `@langgenius/dify-ui/tooltip` only for short, non-interactive labels where
-  the trigger already has its own accessible name.
+- **`@langgenius/dify-ui/dialog`**：需要焦点管理、滚动锁定、Esc、点击外部关闭的模态层。
+- **`@langgenius/dify-ui/alert-dialog`**：仅用于破坏性操作或必须确认的场景。
+- **`@langgenius/dify-ui/drawer`**：侧边栏、设置面板、嵌套编辑面板；不要另写 web drawer 包装。
+- **`@langgenius/dify-ui/popover`** 或 web 的 `Infotip`：说明文字、长帮助、富布局或可交互内容。
+- **`@langgenius/dify-ui/tooltip`**：仅用于短、非交互标签，且触发器已有可访问名称。
 
-## Preferences
+## 使用偏好
 
-- Prefer the most specific semantic primitive over styling a generic `Dialog`.
-- Prefer controlled `open` / `onOpenChange` when business state, analytics, or
-  cleanup must react to open state changes.
-- Prefer the primitive-owned portal or content component. Do not create manual
-  portals around overlay primitives.
-- Prefer native button trigger semantics. When passing a Base UI trigger
-  `render` prop, render a real `<button type="button">` for button-like
-  triggers; use `nativeButton={false}` only for intentional non-button triggers.
-- Use `Infotip` for visible `?` help triggers. Give icon-only triggers an
-  accessible name.
-- Keep overlay chrome inside the shared primitive or business wrapper instead of
-  repeating backdrop, z-index, and portal styles at call sites.
+- 优先语义最明确的原语，而不是给通用 `Dialog` 堆样式。
+- 业务状态、埋点或清理逻辑依赖开关时，使用受控 `open` / `onOpenChange`。
+- 使用原语自带的 Portal / Content，不要手写 Portal 包裹。
+- 按钮类触发器用真实 `<button type="button">`；非按钮触发器才用 `nativeButton={false}`。
+- 可见 `?` 帮助用 `Infotip`；纯图标触发器需提供可访问名称。
+- 背景、z-index、Portal 等放在共享原语或业务包装内，不要在调用处重复。
 
-## Layering
+## 层级
 
-All body-portalled Dify UI overlays use `z-50`. Toast uses `z-60`. The app root
-must keep an isolated stacking context.
+挂到 `body` 的 Dify UI 浮层使用 `z-50`，Toast 使用 `z-60`。应用根节点须保持 `isolation: isolate` 的堆叠上下文。
 
-Do not add call-site z-index overrides such as `z-9999`. If an overlay is
-clipped or hidden, fix the parent overlay structure instead of raising the
-child primitive.
+不要在调用处写 `z-9999` 等覆盖。若浮层被裁剪或遮挡，应修正父级浮层结构，而不是抬高子原语 z-index。

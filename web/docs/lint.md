@@ -1,85 +1,63 @@
-# Lint Guide
+# Lint 指南
 
-We use ESLint and Typescript to maintain code quality and consistency across the project.
+项目使用 ESLint 与 TypeScript 保持代码质量与风格一致。
 
 ## ESLint
 
-### Common Flags
+### 常用参数
 
-**File/folder targeting**: Append paths to lint specific files or directories.
+**指定路径**：在命令后追加文件或目录。
 
 ```sh
 pnpm eslint [options] file.js [file.js] [dir]
 ```
 
-**`--cache`**: Caches lint results for faster subsequent runs.
-Keep this enabled by default; only disable when you encounter unexpected lint results.
+**`--cache`**：缓存 Lint 结果，加快后续运行。默认开启；仅在结果异常时关闭。
 
-**`--concurrency`**: Enables multi-threaded linting.
-Use `--concurrency=auto` or experiment with specific numbers to find the optimal setting for your machine.
-Keep this enabled when linting multiple files.
+**`--concurrency`**：多线程 Lint。可用 `--concurrency=auto` 或指定线程数。
 
-- [ESLint multi-thread linting blog post]
+**`--fix`**：自动修复可修复项。提交前请检查 diff，避免误改。
 
-**`--fix`**: Automatically fixes auto-fixable rule violations.
-Keep this enabled so that you do not have to care about auto-fixable errors (e.g., formatting issues) and can focus on more important errors.
-Always review the diff before committing to ensure no unintended changes.
+**`--quiet`**：只显示 error，隐藏 warning。
 
-**`--quiet`**: Suppresses warnings and only shows errors.
-Useful when you want to reduce noise from existing warnings.
+**`--suppress-all`**：临时压制 error 并记录，便于 CI 通过。应择机修复。
 
-**`--suppress-all`**: Temporarily suppresses error-level violations and records them, allowing CI to pass.
-Treat this as an escape hatch—fix these errors when time permits.
+**`--prune-suppressions`**：修复底层问题后清理过时压制项。
 
-**`--prune-suppressions`**: Removes outdated suppressions after you've fixed the underlying errors.
+### 自动修复与压制策略
 
-- [ESLint bulk suppressions blog post]
+建议在编辑器中配置「保存时自动修复 ESLint」。提交钩子会运行 `vp staged`，对暂存文件做可自动修复的 ESLint 修改。合并、rebase、cherry-pick 时会跳过钩子以免打断流程。
 
-### The Auto-Fix Workflow and Suppression Strategy
+历史遗留问题记录在 `eslint-suppressions.json`；无需手动 prune（钩子已带 `--pass-on-unpruned-suppressions`），PR 的 CI 会协助清理。
 
-To streamline your development process, we recommend configuring your editor to automatically fix lint errors on save.
-As a fallback, the commit hook runs `vp staged`, which applies autofixable ESLint changes to staged files before the commit continues.
-To prevent workflow disruptions, these commit hooks are intentionally bypassed when you are merging branches, rebasing, or cherry-picking.
+### 类型感知 Lint
 
-Additionally, we currently track many existing legacy errors in eslint-suppressions.json.
-You do not need to spend time manually pruning these suppressions (we already append `--pass-on-unpruned-suppressions` in the commit hook);
-once you open a Pull Request, the CI pipeline will automatically handle the cleanup for you.
-
-### Type-Aware Linting
-
-Some ESLint rules require type information, such as [no-leaked-conditional-rendering].
-However, [typed linting via typescript-eslint] is too slow for practical use.
-So we use [TSSLint] instead.
+部分规则需要类型信息（如 [no-leaked-conditional-rendering]）。[typescript-eslint 类型 Lint](typed linting via typescript-eslint) 较慢，因此使用 [TSSLint]：
 
 ```sh
 pnpm lint:tss
 ```
 
-This command lints the entire project and is intended for final verification before committing or pushing changes.
+提交或推送前可用于全量校验。
 
-### Introducing New Plugins or Rules
+### 新增插件或规则
 
-If a new rule causes many existing code errors or automatic fixes generate too many diffs, do not use the `--fix` option for automatic fixes.
-You can introduce the rule first, then use the `--suppress-all` option to temporarily suppress these errors, and gradually fix them in subsequent changes.
+若新规则导致大量报错或 `--fix` 产生巨大 diff，先引入规则再用 `--suppress-all` 压制，后续逐步修复。
 
-For overlay import policy and composition rules, see [Overlay Guide].
+浮层 import 策略见 [Overlay 指南](./overlay.md)。
 
-## Type Check
+## 类型检查
 
-You should be able to see suggestions from TypeScript in your editor for all open files.
-
-However, it can be useful to run the TypeScript 7 command-line (tsgo) to type check all files:
+编辑器中应对打开文件提供 TypeScript 提示。也可命令行全量检查：
 
 ```sh
 pnpm type-check
 ```
 
-Type checking is powered by [`tsgo`] (the native TypeScript 7 compiler), which is significantly faster than `tsc`.
+由 [`tsgo`](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-beta)（TypeScript 7 原生编译器）驱动，比 `tsc` 更快。
 
 [ESLint bulk suppressions blog post]: https://eslint.org/blog/2025/04/introducing-bulk-suppressions
 [ESLint multi-thread linting blog post]: https://eslint.org/blog/2025/08/multithread-linting
-[Overlay Guide]: ./overlay.md
 [TSSLint]: https://github.com/johnsoncodehk/tsslint
-[`tsgo`]: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-beta
 [no-leaked-conditional-rendering]: https://www.eslint-react.xyz/docs/rules/no-leaked-conditional-rendering
 [typed linting via typescript-eslint]: https://typescript-eslint.io/getting-started/typed-linting

@@ -1,249 +1,161 @@
-# Frontend Testing Guide
+# 前端测试指南
 
-This document is the complete testing specification for the Dify frontend project.
-Goal: Readable, change-friendly, reusable, and debuggable tests.
-When I ask you to write/refactor/fix tests, follow these rules by default.
+本文档是 Dify 脚手架前端的**完整测试规范**。目标：可读、易改、可复用、易调试。编写/重构/修复测试时默认遵守以下规则。
 
-## Running Tests
+## 运行测试
 
-Run these commands from `web/`. From the repository root, prefix them with `pnpm -C web`.
+在 `web/` 目录执行；在仓库根目录请加前缀 `pnpm -C web`。
 
 ```bash
-# Run all tests
+# 全部测试
 pnpm test
 
-# Watch mode
+# 监听模式
 pnpm test --watch
 
-# Generate coverage report
+# 覆盖率
 pnpm test --coverage
 
-# Run specific file
+# 指定文件
 pnpm test path/to/file.spec.tsx
 ```
 
-## Project Test Setup
+## 项目测试配置
 
-- **Configuration**: `vite.config.ts` sets the `happy-dom` environment, loads the Testing Library presets, and respects our path aliases (`@/...`). Check this file before adding new transformers or module name mappers.
-- **File naming**: `ComponentName.spec.tsx` inside a same-level `__tests__/` directory.
-- **Placement rule**: Component, hook, and utility tests must live in a sibling `__tests__/` folder at the same level as the source under test. For example, `foo/index.tsx` maps to `foo/__tests__/index.spec.tsx`, and `foo/bar.ts` maps to `foo/__tests__/bar.spec.ts`.
-- **Global setup**: `vitest.setup.ts` already imports `@testing-library/jest-dom`, runs `cleanup()` after every test, and defines shared mocks (for example `react-i18next`). Add any environment-level mocks (for example `ResizeObserver`, `matchMedia`, `IntersectionObserver`, `TextEncoder`, `crypto`) here so they are shared consistently.
-- **Reusable mocks**: Place shared mock factories inside `web/__mocks__/` and use `vi.mock('module-name')` to point to them rather than redefining mocks in every spec.
-- **Mocking behavior**: Modules are not mocked automatically. Use `vi.mock(...)` in tests, or place global mocks in `vitest.setup.ts`.
-- **Script utilities**: `web/scripts/analyze-component.js` analyzes component complexity and generates test prompts for AI assistants. Commands:
-  - `pnpm analyze-component <path>` - Analyze and generate test prompt
-  - `pnpm analyze-component <path> --json` - Output analysis as JSON
-  - `pnpm analyze-component <path> --review` - Generate test review prompt
-  - `pnpm analyze-component --help` - Show help
-- **Integration suites**: Files in `web/__tests__/` exercise cross-component flows. Prefer adding new end-to-end style specs there rather than mixing them into component directories.
+- **配置**：`vite.config.ts` 使用 `happy-dom`、Testing Library 预设与路径别名 `@/...`。新增 transformer 或 mapper 前先查看该文件。
+- **命名**：与被测文件同级的 `__tests__/ComponentName.spec.tsx`。
+- **位置**：`foo/index.tsx` → `foo/__tests__/index.spec.tsx`；`foo/bar.ts` → `foo/__tests__/bar.spec.ts`。
+- **全局 setup**：`vitest.setup.ts` 已导入 `@testing-library/jest-dom`、每测后 `cleanup()`，并定义共享 mock（如 `react-i18next`）。环境级 mock（`ResizeObserver`、`matchMedia` 等）放此处。
+- **共享 mock**：放在 `web/__mocks__/`，用 `vi.mock('module-name')` 引用。
+- **Mock 行为**：模块不会自动 mock；在测试中 `vi.mock(...)` 或在 `vitest.setup.ts` 全局 mock。
+- **分析脚本**：`web/scripts/analyze-component.js`
+  - `pnpm analyze-component <path>` — 分析并生成测试提示
+  - `pnpm analyze-component <path> --json` — JSON 输出
+  - `pnpm analyze-component <path> --review` — 测试评审提示
+  - `pnpm analyze-component --help` — 帮助
+- **集成套件**：`web/__tests__/` 放跨组件流程；端到端风格优先放这里，不要混进组件目录。
 
-## Test Authoring Principles
+## 编写原则
 
-- **Single behavior per test**: Each test verifies one user-observable behavior.
-- **Black-box first**: Assert external behavior and observable outputs, avoid internal implementation details. Prefer role-based queries (`getByRole`) and pattern matching (`/text/i`) over hardcoded string assertions.
-- **Accessibility selectors first**: Prefer `getByRole` with accessible `name`, then `getByLabelText`, `getByPlaceholderText`, `getByText`, and scoped `within(...)` queries. Avoid `getByTestId` unless the target has no user-observable semantics, such as a mocked non-visual integration boundary, virtualized/canvas output, or a third-party widget shim.
-- **Fix markup before selectors**: If a test cannot find a control by role, name, label, landmark, or dialog scope, treat that as a component accessibility problem first. Add semantic HTML, an accessible name, or an associated label instead of adding `data-testid`.
-- **Semantic naming**: Use `should <behavior> when <condition>` and group related cases with `describe(<subject or scenario>)`.
-- **AAA / Given–When–Then**: Separate Arrange, Act, and Assert clearly with code blocks or comments.
-- **Minimal but sufficient assertions**: Keep only the expectations that express the essence of the behavior.
-- **Reusable test data**: Prefer test data builders or factories over hard-coded masses of data.
-- **De-flake**: Control time, randomness, network, concurrency, and ordering.
-- **Fast & stable**: Keep unit tests running in milliseconds; reserve integration tests for cross-module behavior with isolation.
-- **Structured describe blocks**: Organize tests with `describe` sections and add a brief comment before each block to explain the scenario it covers so readers can quickly understand the scope.
+- **一测一行为**：每个用例验证一个用户可观察行为。
+- **黑盒优先**：断言外部行为，避免实现细节；优先 `getByRole`、正则 `/text/i`。
+- **可访问性选择器优先**：`getByRole`（含 name）→ `getByLabelText` → `getByPlaceholderText` → `getByText` → `within`。无用户可感知语义时才用 `getByTestId`（如 mock 边界、虚拟列表、第三方控件）。
+- **先修 markup 再改选择器**：找不到控件时先补语义 HTML、可访问名称或 label，而不是加 `data-testid`。
+- **命名**：`should <行为> when <条件>`；用 `describe` 分组场景。
+- **AAA / Given-When-Then**：Arrange、Act、Assert 结构清晰。
+- **断言最小充分**：只保留表达行为本质的期望。
+- **测试数据**：优先 builder/factory，避免大段硬编码。
+- **去抖动**：控制时间、随机、网络、并发与顺序。
+- **快且稳**：单测毫秒级；集成测隔离跨模块行为。
+- **`describe` 注释**：每个块前简短说明场景。
 
-## Component Complexity Guidelines
+## 组件复杂度
 
-Use `pnpm analyze-component <path>` to analyze component complexity and adopt different testing strategies based on the results.
+用 `pnpm analyze-component <path>` 分析后选型：
 
-### 🔴 Very Complex Components (Complexity > 50)
+### 极复杂（复杂度 > 50）
 
-- **Refactor first**: Break component into smaller pieces
-- **Integration tests**: Test complex workflows end-to-end
-- **Data-driven tests**: Use `test.each()` for multiple scenarios
-- **Performance benchmarks**: Add performance tests for critical paths
+- 先拆分组件
+- 集成测覆盖复杂流程
+- `test.each()` 数据驱动
+- 关键路径可加性能基准
 
-### ⚠️ Complex Components (Complexity 30-50)
+### 复杂（30–50）
 
-- **Multiple describe blocks**: Group related test cases
-- **Integration scenarios**: Test feature combinations
-- **Organized structure**: Keep tests maintainable
+- 多个 `describe` 分组
+- 测功能组合
+- 保持结构可维护
 
-### 📏 Large Components (500+ lines)
+### 大文件（500+ 行）
 
-- **Consider refactoring**: Split into smaller components if possible
-- **Section testing**: Test major sections separately
-- **Helper functions**: Reduce test complexity with utilities
+- 考虑拆分
+- 按区块测
+- 用 helper 降低复杂度
 
-## Basic Guidelines
+## 基础约定
 
-- ✅ AAA pattern: Arrange (setup) → Act (execute) → Assert (verify)
-- ✅ Descriptive test names: `"should [behavior] when [condition]"`
-- ✅ TypeScript: No `any` types
-- ✅ **Cleanup**: `vi.clearAllMocks()` should be in `beforeEach()`, not `afterEach()`. This ensures mock call history is reset before each test, preventing test pollution when using assertions like `toHaveBeenCalledWith()` or `toHaveBeenCalledTimes()`.
+- ✅ AAA：Arrange → Act → Assert
+- ✅ 命名：`"should [行为] when [条件]"`
+- ✅ TypeScript：不用 `any`
+- ✅ **清理**：`vi.clearAllMocks()` 放在 `beforeEach()`，不要 `afterEach()`，避免 `toHaveBeenCalledWith` 等受污染。
 
-### Test ID Policy
+### Test ID 策略
 
-`data-testid` is a last resort because users and assistive technology cannot perceive it. It can hide broken semantics, such as a clickable `div` that should have been a button or an input without a label.
+`data-testid` 是最后手段。优先 `getByRole('button', { name: /save/i })` 等；用 `userEvent` 模拟真实交互。仅为测试而存在的生产 `data-testid` 在可用语义选择器时应删除。保留场景：无稳定语义的 mock 子树、Monaco/Canvas/图表、第三方控件。
 
-- Prefer `screen.getByRole('button', { name: /save/i })`, `screen.getByRole('textbox', { name: /email/i })`, and scoped queries like `within(screen.getByRole('dialog', { name: /settings/i }))`.
-- Prefer `userEvent` for interactions that should match real user behavior.
-- Remove production `data-testid` attributes when they exist only to support tests and a semantic selector is available.
-- Keep `data-testid` only for justified boundaries that cannot expose stable semantics in the test environment: mocked non-visual children, browser/editor shims such as Monaco, canvas/chart output, or third-party widgets. In those cases, keep assertions focused on the boundary contract rather than internal DOM shape.
-- Do not assert decorative icons by test id. If the icon conveys meaning, give the control an accessible name and assert the control. If the icon is decorative, keep it `aria-hidden`.
+**Mock 组件必须反映真实条件渲染**；与真实组件不一致会导致假阳性、漏测、状态泄漏。
 
-**⚠️ Mock components must accurately reflect actual component behavior**, especially conditional rendering based on props or state.
+**规则摘要**：
 
-**Rules**:
+1. 真实组件在条件下不渲染时，mock 同样不渲染。
+2. 共享 overlay 等状态用模块级变量，在 `beforeEach` 重置。
+3. 仅在测真实 `setTimeout`/动画等时使用 `vi.useFakeTimers()`。
+4. 项目内组件优先真实 import，只 mock 外部依赖与难搭的 Provider。
+5. **不要 mock** `@/app/components/base/*` 与 `@langgenius/dify-ui/*` 原语。
 
-1. **Match actual conditional rendering**: If the real component returns `null` or doesn't render under certain conditions, the mock must do the same. Always check the actual component implementation before creating mocks.
-1. **Use shared state variables when needed**: When mocking components that depend on shared context or state (for example, a parent overlay mock with a separate content component), use module-level variables to track state and reset them in `beforeEach`.
-1. **Always reset shared mock state in beforeEach**: Module-level variables used in mocks must be reset in `beforeEach` to ensure test isolation, even if you set default values elsewhere.
-1. **Use fake timers only when needed**: Only use `vi.useFakeTimers()` if:
-   - Testing components that use real `setTimeout`/`setInterval` (not mocked)
-   - Testing time-based behavior (delays, animations)
-   - If you mock all time-dependent functions, fake timers are unnecessary
-1. **Prefer importing over mocking project components**: When tests need other components from the project, import them directly instead of mocking them. Only mock external dependencies, APIs, or complex context providers that are difficult to set up.
-1. **DO NOT mock base components or dify-ui primitives**: Never mock components from `@/app/components/base/` (e.g., `Loading`, `Input`, `Badge`, `Tag`) or from `@langgenius/dify-ui/*` (e.g., `Button`, `Tooltip`, `Dialog`, `Select`, `Popover`). They have their own dedicated tests. Use real components to test actual integration behavior.
+## 目录级测试策略
 
-**Why this matters**: Mocks that don't match actual behavior can lead to:
+测试**整个目录**时：
 
-- **False positives**: Tests pass but code would fail in production
-- **Missed bugs**: Tests don't catch real conditional rendering issues
-- **Maintenance burden**: Tests become misleading documentation
-- **State leakage**: Tests interfere with each other when shared state isn't reset
+- 覆盖目录内**所有**文件，不只 `index`。
+- 目标：目录内容尽可能完整覆盖。
+- **单 spec 集成**（相关组件）：少 mock，用真实组件；只 mock API、复杂 Provider、第三方库。
+- **多 spec 单元**（复杂目录）：每组件/ hook 一个文件。
 
-## Path-Level Testing Strategy
+集成测：**不要** mock base 与 dify-ui；**不要** mock 同目录兄弟组件。
 
-When assigned to test a **directory/path** (not just a single file), follow these guidelines:
+## 专用依赖的组件
 
-### Coverage Scope
+组件独有 hook/工具时：与组件写集成测；依赖的边界 case 再写单测；避免在集成测里 mock 专用依赖；涉及时序用 fake timers；测用户行为而非实现细节。
 
-- Test **ALL files** in the assigned directory, not just the entry `index` file
-- Include all components, hooks, utilities within the path
-- Goal: 100% coverage of the entire directory contents
+## 测试场景
 
-### Test Organization
+### 1. 渲染（必选）
 
-Choose based on directory complexity:
+关键元素存在；用语义查询。
 
-1. **Single spec file (Integration approach)** - Preferred for related components
-   - Minimize mocking - use real project components
-   - Test actual integration between components
-   - Only mock: API calls, complex context providers, third-party libs
+### 2. Props（必选）
 
-1. **Multiple spec files (Unit approach)** - For complex directories
-   - One spec file per component/hook/utility
-   - More isolated testing
-   - Useful when components are independent
+覆盖改变可观察行为的 props 组合、默认值与无效组合的用户可见反馈。
 
-### Integration Testing First
+### 3. 状态管理
 
-When using a single spec file:
+初始 UI、交互后的 UI/副作用；异步用 `waitFor`/`findBy*`。
 
-- ✅ **Import real project components** directly (including base components and siblings)
-- ✅ **Only mock**: API services (`@/service/*`), `next/navigation`, complex context providers
-- ❌ **DO NOT mock** base components (`@/app/components/base/*`) or dify-ui primitives (`@langgenius/dify-ui/*`)
-- ❌ **DO NOT mock** sibling/child components in the same directory
+#### Context / Provider / Store
 
-> See [Example Structure] for correct import/mock patterns.
+- 用真实 Provider 包裹（`web/context` 等）。
+- 测试间重置 store、Query cache。
+- Hook 用 `renderHook` + wrapper。
+- Mock 数据用工厂函数 + 真实类型（见 `__mocks__/provider-context.ts`）。
 
-## Testing Components with Dedicated Dependencies
+### 4. 性能
 
-When a component has dedicated dependencies (custom hooks, managers, utilities) that are **only used by that component**, use the following strategy to balance integration testing and unit testing.
+仅在 memo/订阅影响可观察行为时测。
 
-### Summary Checklist
+### 5. 事件
 
-When testing components with dedicated dependencies:
+点击、change、submit、键盘；覆盖 preventDefault / 冒泡相关场景。
 
-- **Identify** which dependencies are dedicated vs. reusable
-- **Write integration tests** for component + dedicated dependencies together
-- **Write unit tests** for complex edge cases in dependencies
-- **Avoid mocking** dedicated dependencies in integration tests
-- **Use fake timers** if timing logic is involved
-- **Test user behavior**, not implementation details
-- **Document** the testing strategy in code comments
-- **Ensure** integration tests cover 100% of user-facing scenarios
-- **Reserve** unit tests for edge cases not practical in integration tests
+### 6. API 与异步
 
-## Test Scenarios
+- Mock `@/service/*` 或 `fetch`/`ky`
+- 测重试、错误提示
+- `waitFor` 处理异步
+- 每 spec 新建 `QueryClient` + Provider
+- fake timers 时清理定时器与 pending promise
 
-Apply the following test scenarios based on component features:
+### 7. Next.js 路由
 
-### 1. Rendering Tests (REQUIRED - All Components)
+Mock `useRouter`、`usePathname`、`useSearchParams` 等实际用到的 hook。
 
-**Key Points**:
+#### 7.1 `nuqs`
 
-- Verify component renders properly
-- Check key elements exist
-- Use semantic queries (getByRole, getByLabelText)
-
-### 2. Props Testing (REQUIRED - All Components)
-
-Exercise the prop combinations that change observable behavior. Show how required props gate functionality, how optional props fall back to their defaults, and how invalid combinations surface through user-facing safeguards. Let TypeScript catch structural issues; keep runtime assertions focused on what the component renders or triggers.
-
-### 3. State Management
-
-Treat component state as part of the public behavior: confirm the initial render in context, execute the interactions or prop updates that move the state machine, and assert the resulting UI or side effects. Use `waitFor()`/async queries whenever transitions resolve asynchronously, and only check cleanup paths when they change what a user sees or experiences (duplicate events, lingering timers, etc.).
-
-#### Context, Providers, and Stores
-
-- ✅ Wrap components with the actual provider from `web/context` or `app/components/.../context` whenever practical.
-- ✅ When creating lightweight provider stubs, mirror the real default values and surface helper builders (for example `createMockWorkflowContext`).
-- ✅ Reset shared stores (React context, Zustand, TanStack Query cache) between tests to avoid leaking state. Prefer helper factory functions over module-level singletons in specs.
-- ✅ For hooks that read from context, use `renderHook` with a custom wrapper that supplies required providers.
-- ✅ **Use factory functions for mock data**: Import actual types and create factory functions with complete defaults (see [Test Data Builders] section).
-- ✅ If it's need to mock some common context provider used across many components (for example, `ProviderContext`), put it in **mocks**/context(for example, `__mocks__/context/provider-context`). To dynamically control the mock behavior (for example, toggling plan type), use module-level variables to track state and change them(for example, `context/provider-context-mock.spec.tsx`).
-- ✅ Use factory functions to create mock data with TypeScript types. This ensures type safety and makes tests more maintainable.
-
-**Rules**:
-
-1. **Import actual types**: Always import types from the source (`@/models/`, `@/types/`, etc.) instead of defining inline types.
-1. **Provide complete defaults**: Factory functions should return complete objects with all required fields filled with sensible defaults.
-1. **Allow partial overrides**: Accept `Partial<T>` to enable flexible customization for specific test cases.
-1. **Create list factories**: For array data, create a separate factory function that composes item factories.
-1. **Reference**: See `__mocks__/provider-context.ts` for reusable context mock factories used across multiple test files.
-
-### 4. Performance Optimization
-
-Cover memoized callbacks or values only when they influence observable behavior—memoized children, subscription updates, expensive computations. Trigger realistic re-renders and assert the outcomes (avoided rerenders, reused results) instead of inspecting hook internals.
-
-### 5. Event Handlers
-
-Simulate the interactions that matter to users—primary clicks, change events, submits, and relevant keyboard shortcuts—and confirm the resulting behavior. When handlers prevent defaults or rely on bubbling, cover the scenarios where that choice affects the UI or downstream flows.
-
-### 6. API Calls and Async Operations
-
-**Must Test**:
-
-- ✅ Mock all API calls using `vi.mock`
-- ✅ Test retry logic (if applicable)
-- ✅ Verify error handling and user feedback
-- ✅ Use `waitFor()` for async operations
-- ✅ For `@tanstack/react-query`, instantiate a fresh `QueryClient` per spec and wrap with `QueryClientProvider`
-- ✅ Clear timers, intervals, and pending promises between tests when using fake timers
-
-**Guidelines**:
-
-- Prefer mocking `@/service/*` modules or spying on `global.fetch` / `ky` clients with deterministic responses over reaching out to the network.
-- Do not introduce an HTTP interception dependency such as MSW unless it is already declared in the workspace or adding it is part of the task.
-- Keep async assertions inside `await waitFor(...)` blocks or the async `findBy*` queries to avoid race conditions.
-
-### 7. Next.js Routing
-
-Mock the specific Next.js navigation hooks your component consumes (`useRouter`, `usePathname`, `useSearchParams`) and drive realistic routing flows—query parameters, redirects, guarded routes, URL updates—while asserting the rendered outcome or navigation side effects.
-
-#### 7.1 `nuqs` Query State Testing
-
-When testing code that uses `useQueryState` or `useQueryStates`, treat `nuqs` as the source of truth for URL synchronization.
-
-- ✅ In runtime, keep `NuqsAdapter` in app layout (already wired in `app/layout.tsx`).
-- ✅ In tests, wrap with `NuqsTestingAdapter` (prefer helper utilities from `@/test/nuqs-testing`).
-- ✅ Assert URL behavior via `onUrlUpdate` events (`searchParams`, `options.history`) instead of only asserting router mocks.
-- ✅ For custom parsers created with `createParser`, keep `parse` and `serialize` bijective (round-trip safe). Add edge-case coverage for values like `%2F`, `%25`, spaces, and legacy encoded URLs.
-- ✅ Assert default-clearing behavior explicitly (`clearOnDefault` semantics remove params when value equals default).
-- ⚠️ Only mock `nuqs` directly when URL behavior is intentionally out of scope for the test. For ESM-safe partial mocks, use async `vi.mock` with `importOriginal`.
-
-Example:
+- 运行时：`NuqsAdapter` 已在 `app/layout.tsx`。
+- 测试：用 `NuqsTestingAdapter`（`@/test/nuqs-testing`）。
+- 通过 `onUrlUpdate` 断言 URL，不只断言 router mock。
+- 自定义 parser 保持 parse/serialize 可逆；覆盖 `%2F`、`%25`、空格等。
+- 断言 `clearOnDefault` 清除参数行为。
 
 ```tsx
 import { renderHookWithNuqs } from '@/test/nuqs-testing'
@@ -264,287 +176,110 @@ it('should update query with push history', async () => {
 })
 ```
 
-### 8. Edge Cases (REQUIRED - All Components)
+### 8. 边界（必选）
 
-**Must Test**:
+null/undefined/空值、边界、错误态、加载态、异常输入。
 
-- ✅ null/undefined/empty values
-- ✅ Boundary conditions
-- ✅ Error states
-- ✅ Loading states
-- ✅ Unexpected inputs
+### 9. 测试数据 Builder
 
-### 9. Test Data Builders (Anti-hardcoding)
+复杂实体用带默认值、可链式覆盖的 Builder。
 
-For complex inputs/entities, use Builders with solid defaults and chainable overrides.
+### 10. 可访问性（可选）
 
-### 10. Accessibility Testing (Optional)
+键盘、ARIA、焦点、读屏。Dify 以桌面为主；除非组件有响应式/移动端特有行为，否则普通单测不必加移动端断言。
 
-- Test keyboard navigation
-- Verify ARIA attributes
-- Test focus management
-- Ensure screen reader compatibility
+### 11. 快照（慎用）
 
-### 11. Snapshot Testing (Use Sparingly)
+仅用于静态、确定性片段；行为仍优先显式断言。
 
-Reserve snapshots for static, deterministic fragments (icons, badges, layout chrome). Keep them tight, prefer explicit assertions for behavior, and review any snapshot updates deliberately instead of accepting them wholesale.
-
-**Note**: Dify primarily targets desktop workflows, but the supported browsers list includes mobile browsers. Do not add responsive/mobile assertions to ordinary unit tests unless the component has responsive behavior, mobile-specific behavior, or accessibility behavior that must be covered.
-
-## Code Style
-
-### Example Structure
+## 代码风格示例
 
 ```tsx
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Component from './index'
 
-// ✅ Import real project components (DO NOT mock these)
-// import Loading from '@/app/components/base/loading'
-// import { ChildComponent } from './child-component'
-
-// ✅ Mock external dependencies only
 vi.mock('@/service/api')
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => '/test',
 }))
 
-// Shared state for mocks (if needed)
 let mockSharedState = false
 
 describe('ComponentName', () => {
   beforeEach(() => {
-    vi.clearAllMocks() // ✅ Reset mocks before each test
-    mockSharedState = false // ✅ Reset shared state if used in mocks
+    vi.clearAllMocks()
+    mockSharedState = false
   })
 
   describe('Rendering', () => {
     it('should render without crashing', () => {
-      // Arrange
-      const props = { title: 'Test' }
-
-      // Act
-      render(<Component {...props} />)
-
-      // Assert
+      render(<Component title="Test" />)
       expect(screen.getByText('Test')).toBeInTheDocument()
     })
   })
-
-  describe('User Interactions', () => {
-    it('should handle click events', () => {
-      const handleClick = vi.fn()
-      render(<Component onClick={handleClick} />)
-
-      fireEvent.click(screen.getByRole('button'))
-
-      expect(handleClick).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('Edge Cases', () => {
-    it('should handle null data', () => {
-      render(<Component data={null} />)
-      expect(screen.getByText(/no data/i)).toBeInTheDocument()
-    })
-  })
 })
 ```
 
-## Dify-Specific Components
+## Dify 特有组件
 
-### General
+### 通用
 
-1. **i18n**: Uses global mock in `web/vitest.setup.ts` (auto-loaded by Vitest setup)
+1. **i18n**：全局 mock 在 `vitest.setup.ts`。自定义翻译用 `@/test/i18n-mock` 的 `createReactI18nextMock`。
+2. **表单**：充分测校验逻辑。
+3. **条件渲染 mock**：共享 `open` 状态时在 `beforeEach` 重置（见原文 Overlay mock 示例）。
 
-   The global mock provides:
-   - `useTranslation` - returns translation keys with namespace prefix
-   - `Trans` component - renders i18nKey and components
-   - `useMixedTranslation` (from `@/app/components/plugins/marketplace/hooks`)
-   - `useGetLanguage` (from `@/context/i18n`) - returns `'en-US'`
+### 工作流（`workflow/`）
 
-   **Default behavior**: Most tests should use the global mock (no local override needed).
+节点配置、校验、变量传递、边连接、错误处理、完整执行路径。
 
-   **For custom translations**: Use the helper function from `@/test/i18n-mock`:
+### 数据集（`dataset/`）
 
-   ```typescript
-   import { createReactI18nextMock } from '@/test/i18n-mock'
+上传、文件类型、分页、搜索过滤、格式、错误态。
 
-   vi.mock('react-i18next', () => createReactI18nextMock({
-     'my.custom.key': 'Custom translation',
-     'button.save': 'Save',
-   }))
-   ```
+### 配置（`app/configuration`、`config/`）
 
-   **Avoid**: Manually defining `useTranslation` mocks that just return the key - the global mock already does this.
+表单校验、保存/重置、必填/可选、持久化、错误提示、默认值。
 
-1. **Forms**: Test validation logic thoroughly
+## 策略速查
 
-1. **Example - Correct mock with conditional rendering**:
+**必选**：能渲染、Props、边界。
 
-```tsx
-// ✅ CORRECT: Matches actual component behavior
-let mockOverlayOpenState = false
+**按存在性**：state、effect、事件、API、路由、memo、工作流、数据集、配置。
 
-vi.mock('external-overlay-library', () => ({
-  OverlayRoot: ({ children, open, ...props }) => {
-    mockOverlayOpenState = open || false // Update shared state
-    return <div data-open={open}>{children}</div>
-  },
-  OverlayContent: ({ children }) => {
-    // ✅ Matches actual: returns null when open is false
-    if (!mockOverlayOpenState)
-      return null
-    return <div>{children}</div>
-  },
-}))
+**复杂度 30+**：多 `describe`、集成场景、必要时先拆分组件。
 
-describe('Component', () => {
-  beforeEach(() => {
-    vi.clearAllMocks() // ✅ Reset mock call history
-    mockOverlayOpenState = false // ✅ Reset shared state
-  })
-})
-```
+## 覆盖率目标
 
-### Workflow Components (`workflow/`)
+为**单个文件**生成测试时，目标尽量一次到位：
 
-**Must Test**:
+- 100% 函数覆盖
+- 100% 语句覆盖
+- >95% 分支与行覆盖
 
-- ⚙️ **Node configuration**: Test all node configuration options
-- ✔️ **Data validation**: Verify input/output validation rules
-- 🔄 **Variable passing**: Test data flow between nodes
-- 🔗 **Edge connections**: Test graph structure and connections
-- ❌ **Error handling**: Verify invalid configuration handling
-- 🧪 **Integration**: Test complete workflow execution paths
-
-### Dataset Components (`dataset/`)
-
-**Must Test**:
-
-- 📤 **File upload**: Test file upload and validation
-- 📄 **File types**: Verify supported format handling
-- 📃 **Pagination**: Test data loading and pagination
-- 🔍 **Search & filtering**: Test query functionality
-- 📊 **Data format handling**: Test various data formats
-- ⚠️ **Error states**: Test upload failures and invalid data
-
-### Configuration Components (`app/configuration`, `config/`)
-
-**Must Test**:
-
-- ✅ **Form validation**: Test all validation rules thoroughly
-- 💾 **Save/reset functionality**: Test data persistence
-- 🔒 **Required vs optional fields**: Verify field validation
-- 📌 **Configuration persistence**: Test state preservation
-- 💬 **Error feedback**: Verify user error messages
-- 🎯 **Default values**: Test initial configuration state
-
-## Testing Strategy Quick Reference
-
-### Required (All Components)
-
-- ✅ Renders without crashing
-- ✅ Props (required, optional, defaults)
-- ✅ Edge cases (null, undefined, empty values)
-
-### Conditional (When Present in Component)
-
-- 🔄 **useState** → State initialization, transitions, cleanup
-- ⚡ **useEffect** → Execution, dependencies, cleanup
-- 🎯 **Event Handlers** → All onClick, onChange, onSubmit, keyboard events
-- 🌐 **API Calls** → Loading, success, error states
-- 🔀 **Routing** → Navigation, params, query strings
-- 🚀 **useCallback/useMemo** → Referential equality, dependencies
-- ⚙️ **Workflow** → Node config, data flow, validation
-- 📚 **Dataset** → Upload, pagination, search
-- 🎛️ **Configuration** → Form validation, persistence
-
-### Complex Components (Complexity 30+)
-
-- Group tests in multiple `describe` blocks
-- Test integration scenarios
-- Consider splitting component before testing
-
-## Coverage Goals
-
-### ⚠️ MANDATORY: Complete Coverage Per File
-
-When generating tests for a **single file**, aim for 100% coverage in that generation:
-
-- ✅ 100% function coverage (every exported function/method tested)
-- ✅ 100% statement coverage (every line executed)
-- ✅ >95% branch coverage (every if/else, switch case, ternary tested)
-- ✅ >95% line coverage
-
-Generate comprehensive tests covering **all** code paths and scenarios.
-
-## Debugging Tips
-
-### View Rendered DOM
+## 调试
 
 ```typescript
-import { screen } from '@testing-library/react'
-
-// Print entire DOM
 screen.debug()
-
-// Print specific element
 screen.debug(screen.getByRole('button'))
 ```
 
-### Finding Elements
-
-Priority order (recommended top to bottom):
-
-1. `getByRole` - Most recommended, follows accessibility standards
-1. `getByLabelText` - Form fields
-1. `getByPlaceholderText` - Only when no label
-1. `getByText` - Non-interactive elements
-1. `getByDisplayValue` - Current form value
-1. `getByAltText` - Images
-1. `getByTitle` - Last choice
-1. `getByTestId` - Only as last resort
-
-### Async Debugging
+**查询优先级**：`getByRole` → `getByLabelText` → `getByPlaceholderText` → `getByText` → `getByDisplayValue` → `getByAltText` → `getByTitle` → `getByTestId`。
 
 ```typescript
-// Wait for element to appear
 await waitFor(() => {
   expect(screen.getByText('Loaded')).toBeInTheDocument()
 })
-
-// Wait for element to disappear
-await waitFor(() => {
-  expect(screen.queryByText('Loading')).not.toBeInTheDocument()
-})
-
-// Find async element
 const element = await screen.findByText('Async Content')
 ```
 
-## Reference Examples
+## 参考
 
-Test examples in the project:
-
-- [index.spec.tsx] - Component tests
-
-## Resources
-
-- [Vitest Documentation]
-- [React Testing Library Documentation]
-- [Testing Library Best Practices]
-- [Vitest Mocking Guide]
+- [index.spec.tsx](../app/components/base/action-button/__tests__/index.spec.tsx)
+- [Vitest](https://vitest.dev/guide)
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro)
+- [Testing Library 最佳实践](https://kentcdodds.com/blog/common-mistakes-with-react-testing-library)
 
 ---
 
-**Remember**: Writing tests is not just about coverage, but ensuring code quality and maintainability. Good tests should be clear, concise, and meaningful.
-
-[Example Structure]: #example-structure
-[React Testing Library Documentation]: https://testing-library.com/docs/react-testing-library/intro
-[Test Data Builders]: #9-test-data-builders-anti-hardcoding
-[Testing Library Best Practices]: https://kentcdodds.com/blog/common-mistakes-with-react-testing-library
-[Vitest Documentation]: https://vitest.dev/guide
-[Vitest Mocking Guide]: https://vitest.dev/guide/mocking.html
-[index.spec.tsx]: ../app/components/base/action-button/__tests__/index.spec.tsx
+**记住**：测试不仅为了覆盖率，更是为了保证质量与可维护性。好的测试应清晰、简洁、有意义。

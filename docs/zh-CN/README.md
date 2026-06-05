@@ -1,3 +1,6 @@
+> **脚手架用户请注意**  
+> 本仓库已定位为 **基于 Dify 的模板脚手架**。开发与部署请以 [脚手架指南](./脚手架指南.md) 与 [仓库根 README](../../README.md) 为准。下文为 Dify 产品介绍（上游能力说明），可与官方文档对照阅读。
+
 ![cover-v5-optimized](../../images/GitHub_README_if.png)
 
 <div align="center">

@@ -1,76 +1,68 @@
-# Dify Backend API
+# Dify 脚手架 · 后端 API
 
-## Setup and Run
+本目录为基于 Dify 的 **Flask 后端**。包管理使用 [`uv`](https://docs.astral.sh/uv/)（v1.3.0 起替代 Poetry）。本地开发需安装 `uv` 与 `pnpm`。
 
-> [!IMPORTANT]
->
-> In the v1.3.0 release, `poetry` has been replaced with
-> [`uv`](https://docs.astral.sh/uv/) as the package manager
-> for Dify API backend service.
+详细分层与规范见 [AGENTS.md](./AGENTS.md)。
 
-`uv` and `pnpm` are required to run the setup and development commands below.
+## 安装与启动
 
-### Using scripts (recommended)
+> 脚本路径相对于仓库根目录，可在任意目录执行。
 
-The scripts resolve paths relative to their location, so you can run them from anywhere.
-
-1. Run setup (copies env files and installs dependencies).
+1. **初始化**（复制环境变量并安装依赖）
 
    ```bash
    ./dev/setup
    ```
 
-1. Review `api/.env`, `web/.env.local`, and `docker/middleware.env` values (see the `SECRET_KEY` note below).
+2. **检查配置**：`api/.env`、`web/.env.local`、`docker/middleware.env`（注意 `SECRET_KEY`）。
 
-1. Start middleware (PostgreSQL/Redis/Weaviate).
+3. **启动中间件**（PostgreSQL / Redis / Weaviate）
 
    ```bash
    ./dev/start-docker-compose
    ```
 
-1. Start backend (runs migrations first).
+4. **启动 API**（会自动执行迁移）
 
    ```bash
    ./dev/start-api
    ```
 
-1. Start Dify [web](../web) service.
+5. **启动前端**（见 [web/README.md](../web/README.md)）
 
    ```bash
    ./dev/start-web
    ```
 
-   `./dev/setup` and `./dev/start-web` install JavaScript dependencies through the repository root workspace, so you do not need a separate `cd web && pnpm install` step.
+   `./dev/setup` 与 `./dev/start-web` 会在仓库根 workspace 安装 JS 依赖，无需单独 `cd web && pnpm install`。
 
-1. Set up your application by visiting `http://localhost:3000`.
+6. 浏览器访问 `http://localhost:3000` 完成初始化。
 
-1. Start the worker service (async and scheduler tasks, runs from `api`).
+7. **启动 Worker**（异步与调度任务）
 
    ```bash
    ./dev/start-worker
    ```
 
-1. Optional: start Celery Beat (scheduled tasks).
+8. **可选：Celery Beat**（定时任务）
 
    ```bash
    ./dev/start-beat
    ```
 
-### Environment notes
+## 环境变量说明
 
-> [!IMPORTANT]
->
-> When the frontend and backend run on different subdomains, set COOKIE_DOMAIN to the site’s top-level domain (e.g., `example.com`). The frontend and backend must be under the same top-level domain in order to share authentication cookies.
+> 当前后端与前端若部署在不同子域，需将 `COOKIE_DOMAIN` 设为站点顶级域（如 `example.com`），以便共享认证 Cookie。
 
-- Generate a `SECRET_KEY` in the `.env` file.
+- 在 `.env` 中生成 `SECRET_KEY`：
 
-  bash for Linux
+  Linux：
 
   ```bash
   sed -i "/^SECRET_KEY=/c\\SECRET_KEY=$(openssl rand -base64 42)" .env
   ```
 
-  bash for Mac
+  macOS：
 
   ```bash
   secret_key=$(openssl rand -base64 42)
@@ -78,34 +70,44 @@ The scripts resolve paths relative to their location, so you can run them from a
   SECRET_KEY=${secret_key}" .env
   ```
 
-## Testing
+## 测试
 
-1. Install dependencies for both the backend and the test environment
+1. 安装开发与测试依赖
 
    ```bash
    cd api
    uv sync --group dev
    ```
 
-1. Run the tests locally with mocked system environment variables in `tool.pytest_env` section in `pyproject.toml`, more can check [Claude.md](../CLAUDE.md)
+2. 运行测试（本地通过 `pyproject.toml` 的 `tool.pytest_env` 模拟环境变量）
 
    ```bash
    cd api
-   uv run pytest                           # Run all tests
-   uv run pytest tests/unit_tests/         # Unit tests only
-   uv run pytest tests/integration_tests/  # Integration tests
+   uv run pytest                           # 全部
+   uv run pytest tests/unit_tests/         # 单元测试
+   uv run pytest tests/integration_tests/  # 集成测试
 
-   # Code quality
-   ./dev/reformat               # Run all formatters and linters
-   uv run ruff check --fix ./   # Fix linting issues
-   uv run ruff format ./        # Format code
-   uv run pyrefly check         # Type checking
+   # 代码质量
+   ./dev/reformat               # 格式化与 Lint
+   uv run ruff check --fix ./   # 修复 Lint
+   uv run ruff format ./        # 格式化
+   uv run pyrefly check         # 类型检查
    ```
 
-## Generate TS stub
+## 生成 TypeScript 类型桩
 
-```
+```bash
 uv run dev/generate_swagger_specs.py --output-dir openapi
 ```
 
-use https://jsontotable.org/openapi-to-typescript to convert to typescript
+可使用 [openapi-to-typescript](https://jsontotable.org/openapi-to-typescript) 等工具转为 TypeScript 类型。
+
+## 二次开发入口
+
+| 类型 | 路径 |
+|------|------|
+| 新 API | `controllers/console/` |
+| 业务逻辑 | `services/` |
+| 领域能力 | `core/` |
+| 异步任务 | `tasks/` |
+| API Schema | 见 `controllers/API_SCHEMA_GUIDE.md` |

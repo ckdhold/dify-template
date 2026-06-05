@@ -1,94 +1,79 @@
-# Dify Frontend
+# Dify 脚手架 · 前端
 
-This is a [Next.js] project, but you can dev with [vinext].
+基于 [Next.js](https://nextjs.org) 的控制台前端，也可使用 [vinext](https://github.com/cloudflare/vinext) 进行开发。
 
-## Getting Started
+## 环境要求
 
-### Run by source code
+- [Node.js](https://nodejs.org)（版本见仓库根 `.nvmrc`）
+- [pnpm](https://pnpm.io)
 
-Before starting the web frontend service, please make sure the following environment is ready.
+可使用 [Vite+](https://viteplus.dev) 的 `vp` 命令替代 `pnpm`（如 `vp install`、`vp test`）。
 
-- [Node.js]
-- [pnpm]
-
-You can also use [Vite+] with the corresponding `vp` commands.
-For example, use `vp install` instead of `pnpm install` and `vp test` instead of `pnpm run test`.
-
-> [!TIP]
-> It is recommended to install and enable Corepack to manage package manager versions automatically:
+> 建议启用 [Corepack](https://github.com/nodejs/corepack) 自动管理包管理器版本：
 >
 > ```bash
 > npm install -g corepack
 > corepack enable
 > ```
->
-> Learn more: [Corepack]
 
-Run the following commands from the repository root.
+## 源码启动
 
-First, install the dependencies:
+在**仓库根目录**执行：
 
-```bash
-pnpm install
-```
+1. 安装依赖
 
-> [!NOTE]
-> JavaScript dependencies are managed by the workspace files at the repository root: `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `.nvmrc`.
-> Install dependencies from the repository root, then run frontend scripts from `web/`.
+   ```bash
+   pnpm install
+   ```
 
-Then, configure the environment variables.
-Create `web/.env.local` and copy the contents from `web/.env.example`.
-Modify the values of these environment variables according to your requirements:
+   > JS 依赖由根目录 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`.nvmrc` 管理。在根目录安装，在 `web/` 下运行脚本。
 
-```bash
-cp web/.env.example web/.env.local
-```
+2. 配置环境变量
 
-> [!IMPORTANT]
->
-> 1. When the frontend and backend run on different subdomains, set NEXT_PUBLIC_COOKIE_DOMAIN=1. The frontend and backend must be under the same top-level domain in order to share authentication cookies.
-> 1. It's necessary to set NEXT_PUBLIC_API_PREFIX and NEXT_PUBLIC_PUBLIC_API_PREFIX to the correct backend API URL.
+   ```bash
+   cp web/.env.example web/.env.local
+   ```
 
-Finally, run the development server:
+   按本地后端地址修改 `NEXT_PUBLIC_API_PREFIX` 等变量。
 
-```bash
-pnpm -C web run dev
-# or if you are using vinext which provides a better development experience
-pnpm -C web run dev:vinext
-# (optional) start the dev proxy server so that you can use online API in development
-# edit web/dev-proxy.config.ts to choose proxy paths
-# edit web/.env.local to override DEV_PROXY_TARGET, DEV_PROXY_ENTERPRISE_TARGET, DEV_PROXY_HOST, or DEV_PROXY_PORT
-pnpm -C web run dev:proxy
-```
+   > 前后端不同子域时，设置 `NEXT_PUBLIC_COOKIE_DOMAIN=1`，且须在同一顶级域下以共享 Cookie。
 
-Open <http://localhost:3000> with your browser to see the result.
+3. 启动开发服务
 
-You can start editing the files under `web/app`.
-The page auto-updates as you edit the file.
+   ```bash
+   pnpm -C web run dev
+   # 或使用 vinext
+   pnpm -C web run dev:vinext
+   # 可选：开发代理，对接线上 API
+   # 编辑 web/dev-proxy.config.ts、web/.env.local 中的 DEV_PROXY_* 
+   pnpm -C web run dev:proxy
+   ```
 
-## Deploy
+   打开 <http://localhost:3000>。
 
-### Deploy on server
+   编辑 `web/app` 下文件即可热更新。
 
-First, build the app for production:
+## 生产部署
+
+构建：
 
 ```bash
 pnpm -C web run build
 ```
 
-Then, start the server:
+启动：
 
 ```bash
 pnpm -C web run start
 ```
 
-If you build the Docker image manually, use the repository root as the build context:
+自定义 Docker 镜像（构建上下文为仓库根目录）：
 
 ```bash
 docker build -f web/Dockerfile -t dify-web .
 ```
 
-If you want to customize the host and port:
+自定义主机与端口：
 
 ```bash
 pnpm -C web run start --port=3001 --host=0.0.0.0
@@ -96,78 +81,53 @@ pnpm -C web run start --port=3001 --host=0.0.0.0
 
 ## Storybook
 
-This project uses [Storybook] for UI component development.
-
-To start the storybook server, run:
-
 ```bash
 pnpm -C web storybook
 ```
 
-Open <http://localhost:6006> with your browser to see the result.
+访问 <http://localhost:6006>。
 
-## Lint Code
+## 代码检查
 
-If your IDE is VSCode, rename `.vscode/settings.example.json` to `.vscode/settings.json` for lint code setting.
+VS Code 用户可将 `.vscode/settings.example.json` 复制为 `.vscode/settings.json`。
 
-Then follow the [Lint Documentation] to lint the code.
+详见 [docs/lint.md](./docs/lint.md)（中文）。
 
-## Test
+## 测试
 
-We use [Vitest] and [React Testing Library] for Unit Testing.
+使用 [Vitest](https://vitest.dev) 与 [React Testing Library](https://testing-library.com/docs/react-testing-library/intro)。
 
-**📖 Complete Testing Guide**: See [web/docs/test.md] for detailed testing specifications, best practices, and examples.
+**完整规范**：[web/docs/test.md](./docs/test.md)（中文）。
 
-> [!IMPORTANT]
-> As we are using Vite+, the `vitest` command is not available.
-> Please make sure to run tests with `vp` commands.
-> For example, use `npx vp test` instead of `npx vitest`.
-
-Run test:
+> 使用 Vite+ 时，请用 `vp` 运行测试，例如 `npx vp test`。
 
 ```bash
 pnpm -C web test
 ```
 
-> [!NOTE]
-> Our test is not fully stable yet, and we are actively working on improving it.
-> If you encounter test failures only in CI but not locally, please feel free to ignore them and report the issue to us.
-> You can try to re-run the test in CI, and it may pass successfully.
+> 部分测试在 CI 与本地表现可能不一致，仅 CI 失败时可先重跑或反馈问题。
 
-### Example Code
+### 示例
 
-If you are not familiar with writing tests, refer to:
+- [index.spec.tsx](./app/components/base/action-button/__tests__/index.spec.tsx) — 组件测试示例
 
-- [index.spec.tsx] - Component test example
-
-### Analyze Component Complexity
-
-Before writing tests, use the script to analyze component complexity:
+### 组件复杂度分析
 
 ```bash
 pnpm analyze-component app/components/your-component/index.tsx
 ```
 
-This will help you determine the testing strategy. See [web/testing/testing.md] for details.
+详见 [web/docs/test.md](./docs/test.md)。
 
-## Documentation
+## 前端规范文档
 
-Visit <https://docs.dify.ai> to view the full documentation.
+| 文档 | 说明 |
+|------|------|
+| [AGENTS.md](./AGENTS.md) | 工作流与状态管理 |
+| [docs/lint.md](./docs/lint.md) | ESLint / 类型检查 |
+| [docs/test.md](./docs/test.md) | 测试规范 |
+| [docs/overlay.md](./docs/overlay.md) | 浮层组件 |
 
-## Community
+## 上游文档
 
-The Dify community can be found on [Discord community], where you can ask questions, voice ideas, and share your projects.
-
-[Corepack]: https://github.com/nodejs/corepack#readme
-[Discord community]: https://discord.gg/5AEfbxcd9k
-[Lint Documentation]: ./docs/lint.md
-[Next.js]: https://nextjs.org
-[Node.js]: https://nodejs.org
-[React Testing Library]: https://testing-library.com/docs/react-testing-library/intro
-[Storybook]: https://storybook.js.org
-[Vite+]: https://viteplus.dev
-[Vitest]: https://vitest.dev
-[index.spec.tsx]: ./app/components/base/action-button/__tests__/index.spec.tsx
-[pnpm]: https://pnpm.io
-[vinext]: https://github.com/cloudflare/vinext
-[web/docs/test.md]: ./docs/test.md
+产品能力与 API 说明见 <https://docs.dify.ai>。
